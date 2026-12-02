@@ -16,8 +16,8 @@ import (
 )
 
 var usage = `
-    通过伪造ping，把tcp/udp/socks5流量通过远程服务器转发到目的服务器上。用于突破某些运营商封锁TCP/UDP流量。
-    By forging ping, the tcp/udp/socks5 traffic is forwarded to the destination server through the remote server. Used to break certain operators to block TCP/UDP traffic.
+    通过 ICMP Echo (Ping) 报文封装并转发 TCP/UDP/SOCKS5 流量，仅用于网络协议研究、弱网连通性测试与授权环境下的内网诊断。
+    Encapsulate and relay TCP/UDP/SOCKS5 traffic over ICMP Echo (Ping) packets for network protocol research, weak-network connectivity testing, and authorized intranet diagnostics.
 
 Usage:
 

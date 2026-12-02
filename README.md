@@ -8,9 +8,10 @@
 [<img src="https://img.shields.io/github/actions/workflow/status/esrrhs/pingtunnel/go.yml?branch=master">](https://github.com/esrrhs/pingtunnel/actions)
 [![codecov](https://codecov.io/gh/esrrhs/pingtunnel/graph/badge.svg)](https://codecov.io/gh/esrrhs/pingtunnel)
 
-Pingtunnel is a network tool that tunnels TCP/UDP/SOCKS5 traffic over ICMP Echo (Ping) packets to bypass strict network firewalls or throttled TCP/UDP traffic.
+Pingtunnel is a network protocol tool that encapsulates TCP, UDP, and SOCKS5 traffic inside ICMP Echo (Ping) packets for protocol research, weak-network connectivity testing, and authorized intranet diagnostics.
 
-> ⚠️ **Note**: This tool is strictly intended for study and research purposes. Do not use it for any illegal purpose.
+> [!CAUTION]
+> **Intended Use & Disclaimer**: This project is strictly limited to **network protocol research, weak-network connectivity testing, and authorized intranet diagnostics**. It is strictly prohibited to use this software for any purpose that violates local laws and regulations, bypasses billing/accounting systems, or performs unauthorized network penetration or intrusion. The authors and maintainers assume no liability for misuse.
 
 ![image](network.png)
 
