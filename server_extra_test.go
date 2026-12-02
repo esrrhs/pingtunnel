@@ -400,6 +400,15 @@ func TestServerRecvTCPClosesSilentPeerWithUnackedFrames(t *testing.T) {
 	s.connErrorMap.Store("dummy", time.Now()) // touch map just to ensure init
 	fm := network.NewFrameMgr(FRAME_MAX_SIZE, FRAME_MAX_ID, 1024, 32, 100, 0, 0)
 	fm.Connect()
+	fm.OnRecvFrame(&network.Frame{
+		Type: int32(network.Frame_DATA),
+		Id:   0,
+		Data: &network.FrameData{Type: int32(network.FrameData_CONNRSP)},
+	})
+	fm.Update()
+	if !fm.IsConnected() {
+		t.Fatal("FrameMgr must be connected before testing mainLoop peerGone")
+	}
 	clientEnd, serverEnd := net.Pipe()
 	defer clientEnd.Close()
 

@@ -16,102 +16,79 @@ import (
 )
 
 var usage = `
-    通过 ICMP Echo (Ping) 报文封装并转发 TCP/UDP/SOCKS5 流量，仅用于网络协议研究、弱网连通性测试与授权环境下的内网诊断。
     Encapsulate and relay TCP/UDP/SOCKS5 traffic over ICMP Echo (Ping) packets for network protocol research, weak-network connectivity testing, and authorized intranet diagnostics.
 
 Usage:
 
-    // 1. 配置文件模式 Config file mode (推荐 / Recommended)
+    // 1. Config file mode (Recommended)
     pingtunnel -c config.json
     pingtunnel -config config.json
     pingtunnel config.json
 
-    // 2. 命令行模式 CLI mode
-    // server (服务端)
+    // 2. CLI mode
+    // server
     pingtunnel -type server -password SECRET
 
-    // client, Forward socks5 (客户端：SOCKS5动态代理)
+    // client, Forward socks5
     pingtunnel -type client -l LOCAL_IP:4455 -s SERVER_IP -socks5 -password SECRET
 
-    // client, Forward tcp (客户端：TCP端口转发，默认模式)
+    // client, Forward tcp (default mode)
     pingtunnel -type client -l LOCAL_IP:4455 -s SERVER_IP -t TARGET_IP:TARGET_PORT -password SECRET
 
-    // client, Forward udp (客户端：UDP端口转发)
+    // client, Forward udp
     pingtunnel -type client -l LOCAL_IP:4455 -s SERVER_IP -t TARGET_IP:TARGET_PORT -udp -password SECRET
 
-    -type       服务器或者客户端 (client or server)
+    -type       Node type (client or server)
 
-服务端常用参数 (Server param):
+Server options:
 
-    -icmp_l     本地侦听ICMP地址，默认为 0.0.0.0
-                Local address, listen for ICMP traffic on this address, defaults to 0.0.0.0
+    -icmp_l     Local address to listen for ICMP traffic, defaults to 0.0.0.0
 
-    -password   共享密钥，认证+加密一体，必须两侧一致，最少8个字符 (必需)
-                Shared secret for authentication and encryption, must match on both sides, min 8 characters (required)
+    -password   Shared secret for authentication and encryption, must match on both sides, min 8 characters (required)
 
-    -encrypt    加密算法覆盖：chacha20（默认）、aes256、aes128。流量始终加密
-                Encryption algorithm override: chacha20 (default), aes256, aes128. Traffic is always encrypted
+    -encrypt    Encryption algorithm override: chacha20 (default), aes256, aes128. Traffic is always encrypted
 
-    -conntt     服务端向目标服务建连超时，默认3000ms
-                The connect call's timeout, default 3000ms
+    -conntt     Timeout for connecting to target on server, default 3000ms
 
-    -forward    设置前置/上游二级代理，支持socks5://host:port或http://host:port
-                Forward TCP traffic through an upstream proxy (socks5://host:port or http://host:port)
+    -forward    Forward TCP traffic through an upstream proxy (socks5://host:port or http://host:port)
 
-    -maxconn    最大连接数，默认0（不受限制）
-                The max num of connections, default 0 is no limit
+    -maxconn    Maximum number of connections, default 0 (unlimited)
 
-客户端常用参数 (Client param):
+Client options:
 
-    -l          本地侦听地址，默认 :4455
-                Listen addr, default :4455
+    -l          Listen address, default :4455
 
-    -s          服务器地址 (IP或域名)
-                Server addr (IP or domain)
+    -s          Server address (IP or domain)
 
-    -t          目标地址 (IP:Port)，服务端向此地址转发流量
-                Target addr, remote server forwards traffic to this address
+    -t          Target address (IP:Port), remote server forwards traffic to this address
 
-    -udp        转发模式切换为UDP模式（默认是TCP模式）
-                Forward in UDP mode (default is TCP mode)
+    -udp        Forward in UDP mode (default is TCP mode)
 
-    -socks5     开启socks5动态代理转发（此时无需指定 -t）
-                Enable socks5 dynamic proxy mode (target addr is not needed)
+    -socks5     Enable SOCKS5 dynamic proxy mode (target addr is not needed)
 
-    -s5user     socks5身份认证用户名，默认无密码
-                SOCKS5 username, default is empty and no authentication is required
+    -s5user     SOCKS5 username, default is empty (no authentication required)
 
-    -s5pass     socks5身份认证密码，默认无密码
-                SOCKS5 password, default is empty and no authentication is required
+    -s5pass     SOCKS5 password, default is empty (no authentication required)
 
-    -timeout    本地连接空闲超时时间，默认60s
-                Conn idle timeout, default 60s
+    -timeout    Connection idle timeout, default 60s
 
-    -password   共享密钥，认证+加密一体，必须两侧一致，最少8个字符 (必需)
-                Shared secret for authentication and encryption, must match on both sides, min 8 characters (required)
+    -password   Shared secret for authentication and encryption, must match on both sides, min 8 characters (required)
 
-    -encrypt    加密算法覆盖：chacha20（默认）、aes256、aes128
-                Encryption algorithm override: chacha20 (default), aes256, aes128
+    -encrypt    Encryption algorithm override: chacha20 (default), aes256, aes128
 
-通用/高级参数 (General & Advanced param):
+General & Advanced options:
 
-    -loglevel   日志输出等级：debug, info, warn, error，默认info
-                Log level: debug, info, warn, error, default is info
+    -loglevel   Log level: debug, info, warn, error, default is info
 
-    -nolog      不写日志文件，只打印标准输出
-                Do not write log files, only print stdout
+    -nolog      Do not write log files, print to stdout only
 
-    -quiet      静默模式，不向控制台标准输出打印
-                Quiet mode, do not print stdout
+    -quiet      Quiet mode, do not print to stdout
 
-    -congestion 拥塞控制算法，默认bb（带宽自适应算法），设为空表示不开启
-                Congestion control algorithm, default is 'bb', empty string means disabled
+    -congestion Congestion control algorithm, default is 'bb' (bandwidth-adaptive), empty string disables it
 
-    -c, -config 从指定json配置文件读取参数（也可直接作为首个参数：pingtunnel config.json）
-                Read parameters from json config file (or pass as first arg: pingtunnel config.json)
+    -c, -config Read parameters from JSON config file (or pass as first arg: pingtunnel config.json)
 
-    -v, -version 打印版本及编译构建信息
-                Print version and build information
+    -v, -version Print version and build information
 `
 
 func main() {
