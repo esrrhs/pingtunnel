@@ -15,9 +15,9 @@ This document covers the current config file format, a detailed CLI flag referen
   - [Server Flags](#server-flags)
   - [Client Flags](#client-flags)
 - [3. Typical Scenarios](#3-typical-scenarios)
-  - [Scenario 1: Global SOCKS5 proxy (browser / app traffic)](#scenario-1-global-socks5-proxy-browser--app-traffic)
+  - [Scenario 1: Global SOCKS5 proxy (authorized lab / intranet diagnostics)](#scenario-1-global-socks5-proxy-authorized-lab--intranet-diagnostics)
   - [Scenario 2: Reaching a remote internal TCP port (SSH / RDP / Web)](#scenario-2-reaching-a-remote-internal-tcp-port-ssh--rdp--web)
-  - [Scenario 3: UDP port forwarding (DNS 53 / games)](#scenario-3-udp-port-forwarding-dns-53--games)
+  - [Scenario 3: UDP port forwarding (DNS 53 / UDP relay testing)](#scenario-3-udp-port-forwarding-dns-53--udp-relay-testing)
   - [Scenario 4: Server-side upstream relay (Forward Proxy)](#scenario-4-server-side-upstream-relay-forward-proxy)
   - [Scenario 5: Full-traffic AEAD encryption](#scenario-5-full-traffic-aead-encryption)
 - [4. Tuning & Troubleshooting](#4-tuning--troubleshooting)
@@ -202,8 +202,8 @@ sudo ./pingtunnel -type server [OPTIONS]
 
 ## 3. Typical Scenarios
 
-### Scenario 1: Global SOCKS5 proxy (browser / app traffic)
-**Problem**: the client's LAN blocks all non-standard TCP/UDP connections but still allows ping.
+### Scenario 1: Global SOCKS5 proxy (authorized lab / intranet diagnostics)
+**Problem**: a test network or authorized intranet segment only allows ICMP Echo packets and restricts direct TCP/UDP routes.
 
 1. **Start the server**:
    ```bash
@@ -215,7 +215,7 @@ sudo ./pingtunnel -type server [OPTIONS]
    ```
 3. **Use it from a terminal or application**:
    ```bash
-   curl -x socks5h://127.0.0.1:1080 https://www.google.com
+   curl -x socks5h://127.0.0.1:1080 https://example.com
    ```
 
 ---
@@ -238,8 +238,8 @@ sudo ./pingtunnel -type server [OPTIONS]
 
 ---
 
-### Scenario 3: UDP port forwarding (DNS 53 / games)
-**Problem**: local DNS requests are hijacked or poisoned, or a game's UDP port is throttled by ISP deep packet inspection.
+### Scenario 3: UDP port forwarding (DNS 53 / UDP relay testing)
+**Problem**: UDP connectivity is unstable or restricted on a test link, and you want to verify UDP packet delivery over an ICMP tunnel.
 
 1. **Tunnel local UDP port 5353 through the server to 8.8.8.8:53**:
    ```bash
@@ -247,7 +247,7 @@ sudo ./pingtunnel -type server [OPTIONS]
    ```
 2. **Test DNS resolution**:
    ```bash
-   dig @127.0.0.1 -p 5353 google.com
+   dig @127.0.0.1 -p 5353 example.com
    ```
 
 ---
@@ -281,7 +281,7 @@ sudo ./pingtunnel -type server [OPTIONS]
 ## 4. Tuning & Troubleshooting
 
 ### Congestion Control (BBR-like)
-During high-throughput downloads (tens of MB/s) or over long international links, packet loss on weak networks easily causes TCP bufferbloat and tunnel disconnects.
+During high-throughput transfers or over high-latency or lossy links, packet loss on weak networks easily causes TCP bufferbloat and tunnel disconnects.
 - Pingtunnel enables the adaptive `-congestion bb` algorithm by default, adjusting its send pace dynamically based on round-trip time (RTT).
 - If latency is very low and very stable (e.g. a LAN), pass `-congestion ""` to disable flow control and squeeze out maximum single-core throughput.
 
