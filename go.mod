@@ -4,8 +4,8 @@ go 1.27.3
 
 require (
 	github.com/esrrhs/gohome v0.0.0-20261130014555-2b0ce313ea7f
-	golang.org/x/crypto v0.61.0
-	golang.org/x/net v0.64.0
+	golang.org/x/crypto v0.62.0
+	golang.org/x/net v0.65.0
 	google.golang.org/protobuf v1.36.12
 )
 
