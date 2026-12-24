@@ -9,6 +9,10 @@ on:
   pull_request:
     branches: [ "master" ]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -55,6 +59,7 @@ jobs:
   # timers) and the unit tests alone rarely interleave enough to expose
   # races. Same conditions as the build job's e2e: no root, no raw ICMP.
   race:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -74,10 +79,12 @@ jobs:
   # in portable code paths, including Windows where the runner's admin user
   # takes the privileged branch of the raw-ICMP tests.
   smoke-platforms:
+    needs: race
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
-        os: [macos-26-intel, windows-latest]
+        os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -102,6 +109,7 @@ jobs:
   # any finding lands in testdata/fuzz/ as a regression seed for the normal
   # unit suite.
   fuzz:
+    needs: smoke-platforms
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -138,6 +146,7 @@ jobs:
   # the kernel's automatic echo replies. REQUIRE_REAL_ICMP makes the suite
   # fail loudly instead of silently falling back to the fake.
   e2e-icmp:
+    needs: fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -167,7 +176,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: build
+    needs: e2e-icmp
     runs-on: ubuntu-latest
     permissions:
       contents: write
