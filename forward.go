@@ -1,7 +1,6 @@
 package pingtunnel
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"io"
@@ -338,6 +337,22 @@ func socks5Handshake(conn net.Conn, targetAddr string) error {
 	return nil
 }
 
+// readLineUnbuffered reads up to and including the next '\n' without reading
+// past it.
+func readLineUnbuffered(r io.Reader) (string, error) {
+	var line []byte
+	b := make([]byte, 1)
+	for {
+		if _, err := io.ReadFull(r, b); err != nil {
+			return string(line), err
+		}
+		line = append(line, b[0])
+		if b[0] == '\n' {
+			return string(line), nil
+		}
+	}
+}
+
 // httpConnectHandshake performs HTTP CONNECT handshake
 func httpConnectHandshake(conn net.Conn, targetAddr string) error {
 	// Send CONNECT request
@@ -346,9 +361,10 @@ func httpConnectHandshake(conn net.Conn, targetAddr string) error {
 		return fmt.Errorf("failed to send CONNECT request: %w", err)
 	}
 
-	// Read response
-	reader := bufio.NewReader(conn)
-	statusLine, err := reader.ReadString('\n')
+	// Read the response one byte at a time: a buffered reader could consume
+	// tunnel bytes the peer sent right behind the headers (e.g. an SSH or
+	// SMTP banner) and they would be lost to the caller.
+	statusLine, err := readLineUnbuffered(conn)
 	if err != nil {
 		return fmt.Errorf("failed to read response status line: %w", err)
 	}
@@ -368,7 +384,7 @@ func httpConnectHandshake(conn net.Conn, targetAddr string) error {
 
 	// Read and discard headers until we get an empty line
 	for {
-		line, err := reader.ReadString('\n')
+		line, err := readLineUnbuffered(conn)
 		if err != nil {
 			return fmt.Errorf("failed to read response headers: %w", err)
 		}
